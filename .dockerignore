@@ -1,0 +1,10 @@
+**
+!manage.py
+!requirements.txt
+!monitor/
+!monitor/**/*.py
+!checks/
+!checks/**/*.py
+!checks/static/**
+!checks/templates/**
+**/__pycache__

@@ -1,0 +1,39 @@
+{% extends "checks/base.html" %}
+{% block content %}
+{% include "checks/heading.html" %}
+<div class="panel info">
+  <div class="row"><h2>心跳地址</h2>
+    <div class="actions" data-live="state">
+      {% include "checks/status.html" %}
+      {% if check.paused_at %}
+        <form method="post" action="{% url 'resume' project.pk check.pk %}">{% csrf_token %}<button class="button primary">恢复监控</button></form>
+      {% else %}
+        <form method="post" action="{% url 'pause' project.pk check.pk %}">{% csrf_token %}<button class="button">暂停监控</button></form>
+      {% endif %}
+    </div>
+  </div>
+  <div data-live="explanation">
+    {% if check.paused_at %}<small>暂停期间继续记录心跳，暂停时长从可用率中扣除。恢复后重新计时。</small>
+    {% elif check.down_since %}<div class="incident">自 {{ check.down_since|date:"Y-m-d H:i:s" }} 起未按时上报。<a href="{% url 'notifications' project.pk %}?check={{ check.pk }}">查看通知记录</a></div>
+    {% elif not check.last_ping %}<small>在任务成功结束时请求下方地址，第一次心跳会启动监控。</small>{% endif %}
+  </div>
+  <div class="address"><input readonly aria-label="心跳地址" value="{{ address }}"><button class="button" data-copy="{{ check.ping_path }}"><svg><use href="#copy"/></svg>复制</button></div>
+  <div class="facts" data-live="schedule">
+    <div>{% if check.cron %}Cron（北京时间）{% else %}固定周期{% endif %}<b>{{ check.schedule }}</b></div>
+    <div>宽限时间<b>{{ check.grace }} 分钟</b></div>
+    <div>最近心跳<b>{{ check.last_ping|date:"Y-m-d H:i:s"|default:"—" }}</b></div>
+    <div>超时检查时间<b>{{ check.alert_after|date:"Y-m-d H:i:s"|default:"—" }}</b></div>
+  </div>
+  <div class="facts uptime" data-live="uptime">
+    <div>近 7 天可用率<b>{{ uptime_week.percent|floatformat:2|default:"—" }}{% if uptime_week %}%{% endif %}</b></div>
+    <div>近 30 天可用率<b>{{ uptime_month.percent|floatformat:2|default:"—" }}{% if uptime_month %}%{% endif %}</b></div>
+    <div>近 30 天故障时长<b>{% if uptime_month %}{{ uptime_month.minutes_down|floatformat:1 }} 分钟{% else %}—{% endif %}</b></div>
+    <div>预期心跳时间<b>{{ check.expected_at|date:"Y-m-d H:i:s"|default:"—" }}</b></div>
+  </div>
+  <small>可用率按首次上报后的实际监控时长计算，排除暂停时段。</small>
+</div>
+<div class="split detail">
+  {% include "checks/chart.html" %}
+  {% include "checks/timeline.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,1 @@
+<span class="pill {% if check.paused_at %}muted{% elif check.down_since %}red{% elif check.last_ping %}green{% else %}amber{% endif %}">{{ check.status }}</span>

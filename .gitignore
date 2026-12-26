@@ -1,0 +1,10 @@
+.env
+*.sqlite3
+*.sqlite3-*
+__pycache__/
+staticfiles/
+.local/
+
+# 本地发布包与工具残留
+Healthchecks-Release.zip
+.github/modernize/

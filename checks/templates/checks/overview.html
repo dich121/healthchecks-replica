@@ -1,0 +1,19 @@
+{% extends "checks/base.html" %}
+{% block content %}
+{% include "checks/heading.html" %}
+<div class="metrics" data-live="metrics">
+  <a class="panel metric" href="{% url 'checks' project.pk %}"><i class="blue"><svg><use href="#grid"/></svg></i><span>全部检查项</span><b>{{ total }}</b></a>
+  <a class="panel metric" href="{% url 'checks' project.pk %}?state=up"><i class="green"><svg><use href="#ok"/></svg></i><span>运行正常</span><b>{{ up }}</b></a>
+  <a class="panel metric" href="{% url 'checks' project.pk %}?state=down"><i class="red"><svg><use href="#error"/></svg></i><span>故障</span><b>{{ down }}</b></a>
+  <a class="panel metric" href="{% url 'checks' project.pk %}?state=pending"><i class="amber"><svg><use href="#time"/></svg></i><span>等待首次心跳</span><b>{{ pending }}</b></a>
+  <a class="panel metric" href="{% url 'checks' project.pk %}?state=paused"><i class="muted"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 9v6m4-6v6"/></svg></i><span>已暂停</span><b>{{ paused }}</b></a>
+</div>
+<div class="split">
+  {% include "checks/chart.html" %}
+  {% include "checks/timeline.html" %}
+</div>
+<section class="panel">
+  <div class="row padded"><h2>检查项</h2><a class="more" href="{% url 'checks' project.pk %}">查看全部 <svg><use href="#right"/></svg></a></div>
+  {% include "checks/table.html" %}
+</section>
+{% endblock %}

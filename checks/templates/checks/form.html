@@ -1,0 +1,16 @@
+{% extends "checks/base.html" %}
+{% block content %}
+<section class="panel form-panel">
+  <h1>{{ title }}</h1>
+  <form method="post">
+    {% csrf_token %}
+    {% include "checks/fields.html" %}
+    <div class="actions">
+      {% if section == 'checks' %}<a class="button" href="{% url 'checks' project.pk %}">取消</a>
+      {% elif section == 'channels' %}<a class="button" href="{% url 'channels' project.pk %}">取消</a>
+      {% elif project %}<a class="button" href="{% url 'home' %}">取消</a>{% endif %}
+      <button class="primary">保存</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

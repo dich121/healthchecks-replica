@@ -1,0 +1,19 @@
+<div class="scroll" data-live="checks">
+  <table>
+    <thead><tr><th>任务名称</th><th>状态</th><th>调度规则</th><th>宽限时间</th><th>最近心跳</th><th>操作</th></tr></thead>
+    <tbody>
+      {% for check in checks %}
+      <tr>
+        <td><a class="name" href="{% url 'detail' project.pk check.pk %}">{{ check.name }}</a></td>
+        <td>{% include "checks/status.html" %}</td>
+        <td data-label="调度规则">{{ check.schedule }}</td><td data-label="宽限时间">{{ check.grace }} 分钟</td>
+        <td data-label="最近心跳">{{ check.last_ping|date:"m-d H:i:s"|default:"—" }}</td>
+        <td class="controls"><div class="actions">
+          <button class="icon" data-copy="{{ check.ping_path }}" title="复制心跳地址" aria-label="复制心跳地址"><svg><use href="#copy"/></svg></button>
+          <a class="icon" href="{% url 'edit_check' project.pk check.pk %}" title="编辑检查项" aria-label="编辑检查项"><svg><use href="#edit"/></svg></a>
+        </div></td>
+      </tr>
+      {% empty %}<tr><td colspan="6" class="empty">没有符合条件的检查项</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>

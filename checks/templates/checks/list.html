@@ -1,0 +1,68 @@
+{% extends "checks/base.html" %}
+{% block content %}
+{% include "checks/heading.html" %}
+<section class="panel">
+  {% if section == 'checks' %}
+    <form method="get" class="filters">
+      <input type="search" name="q" value="{{ q }}" placeholder="搜索任务名称" aria-label="搜索任务名称">
+      <select name="state" aria-label="检查项状态">
+        <option value="">全部状态</option>
+        <option value="up" {% if state == "up" %}selected{% endif %}>正常</option>
+        <option value="down" {% if state == "down" %}selected{% endif %}>故障</option>
+        <option value="pending" {% if state == "pending" %}selected{% endif %}>等待首次心跳</option>
+        <option value="paused" {% if state == "paused" %}selected{% endif %}>已暂停</option>
+      </select>
+      <button class="button">筛选</button>
+      {% if state or q %}<a href="{% url 'checks' project.pk %}">重置</a>{% endif %}
+    </form>
+    {% include "checks/table.html" %}
+  {% elif section == 'channels' %}
+    {% if email_preview %}<div class="hint">邮件预览模式 · 通知正文保存在<a href="{% url 'notifications' project.pk %}?status=preview">通知记录</a>中。配置 SMTP 后可投递到邮箱。</div>{% endif %}
+    {% if not perms.checks.add_channel %}<p class="padded">新建通知渠道需要管理员授予添加渠道权限。</p>{% endif %}
+    <div class="scroll">
+      <table>
+        <thead><tr><th>渠道名称</th><th>通知方式</th><th>通知范围</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody>
+          {% for channel in channels %}
+          <tr>
+            <td>{{ channel.name }}</td><td data-label="通知方式">{{ channel.get_kind_display }}</td><td data-label="通知范围">{{ channel.target|default:"整个项目" }}</td>
+            <td>{% if channel.enabled %}<span class="pill green">已启用</span>{% else %}<span class="pill">已停用</span>{% endif %}</td>
+            <td class="controls">{% if perms.checks.change_channel %}<a href="{% url 'edit_channel' project.pk channel.pk %}">编辑</a>{% else %}—{% endif %}</td>
+          </tr>
+          {% empty %}<tr><td colspan="5" class="empty">此项目还没有通知渠道</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <form class="filters" method="get">
+      <select name="check" aria-label="检查项">
+        <option value="">全部检查项</option>
+        {% for item in targets %}<option value="{{ item.pk }}" {% if item.pk|stringformat:"s" == target %}selected{% endif %}>{{ item.name }}</option>{% endfor %}
+      </select>
+      <select name="status" aria-label="发送状态">
+        <option value="">全部发送状态</option>
+        {% for code,label in statuses %}<option value="{{ code }}" {% if code == status %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <button class="button">筛选</button>
+      {% if status or target %}<a href="{% url 'notifications' project.pk %}">重置</a>{% endif %}
+    </form>
+    <div data-live="notices">
+    {% for item in page %}
+      <details class="notice" id="notification-{{ item.pk }}">
+        <summary>
+          <strong>{{ item.flip }}</strong>
+          <span>{{ item.channel_name }}</span>
+          <span class="pill {% if item.status == 'failed' %}red{% elif item.status == 'sent' %}green{% elif item.status == 'retrying' %}amber{% else %}blue{% endif %}">{{ item.get_status_display }}</span>
+          <time>{{ item.queued_at|date:"m-d H:i:s" }}{% if item.attempts %} · 已尝试 {{ item.attempts }} 次{% endif %}</time>
+          <svg><use href="#down"/></svg>
+        </summary>
+        <div>{{ item.detail|default:"正在处理" }}{% if item.status == 'retrying' and item.next_attempt_at %}<small> · 下次自动重试 {{ item.next_attempt_at|date:"m-d H:i:s" }}</small>{% endif %}<p>{{ item.message }}</p>
+          <a href="{% url 'detail' project.pk item.flip.owner_id %}">查看检查项</a>
+        </div>
+      </details>
+    {% empty %}<p class="empty">还没有通知记录</p>{% endfor %}
+    </div>
+  {% endif %}
+  {% if section != 'channels' %}{% include "checks/pager.html" %}{% endif %}
+</section>
+{% endblock %}

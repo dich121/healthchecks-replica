@@ -1,0 +1,67 @@
+x-app: &app
+  image: local-healthchecks
+  environment:
+    HC_SECRET_KEY: ${HC_SECRET_KEY:?Set HC_SECRET_KEY}
+    HC_ALLOWED_HOSTS: ${HC_ALLOWED_HOSTS:-localhost,127.0.0.1}
+    HC_HTTPS: ${HC_HTTPS:-0}
+    HC_MYSQL_HOST: db
+    HC_MYSQL_DATABASE: healthchecks
+    HC_MYSQL_USER: healthchecks
+    HC_MYSQL_PASSWORD: ${HC_MYSQL_PASSWORD:?Set HC_MYSQL_PASSWORD}
+    HC_SMTP_HOST: ${HC_SMTP_HOST:-}
+    HC_SMTP_PORT: ${HC_SMTP_PORT:-}
+    HC_SMTP_USER: ${HC_SMTP_USER:-}
+    HC_SMTP_PASSWORD: ${HC_SMTP_PASSWORD:-}
+    HC_SMTP_SSL: ${HC_SMTP_SSL:-0}
+    HC_SMTP_TLS: ${HC_SMTP_TLS:-1}
+    HC_FROM_EMAIL: ${HC_FROM_EMAIL:-}
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: healthchecks
+      MYSQL_USER: healthchecks
+      MYSQL_PASSWORD: ${HC_MYSQL_PASSWORD:?Set HC_MYSQL_PASSWORD}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping --host=127.0.0.1 --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  migrate:
+    <<: *app
+    build: .
+    command: python manage.py migrate --noinput
+    depends_on:
+      db:
+        condition: service_healthy
+  web:
+    <<: *app
+    pull_policy: never
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/healthz/', timeout=3).close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    ports:
+      - "127.0.0.1:8000:8000"
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+  worker:
+    <<: *app
+    pull_policy: never
+    command: python manage.py sendalerts
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  mysql-data:

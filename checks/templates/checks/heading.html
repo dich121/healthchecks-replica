@@ -1,0 +1,20 @@
+<div class="heading">
+  <div class="heading-title">
+    <h1>{{ title }}</h1>
+    <div data-live="worker" role="status">
+      {% if worker_online %}<span class="worker">监控在线</span>{% else %}<span class="worker offline">监控进程未响应，当前为上次记录</span>{% endif %}
+    </div>
+  </div>
+  <div class="actions">
+    {% if section != 'channels' %}
+      <button class="refresh" onclick="location.reload()" title="刷新数据"><svg><use href="#refresh"/></svg><span>{{ now|date:"H:i:s" }} 更新</span></button>
+    {% endif %}
+    {% if check %}
+      <a class="button" href="{% url 'edit_check' project.pk check.pk %}"><svg><use href="#edit"/></svg>编辑检查项</a>
+    {% elif section == 'overview' or section == 'checks' %}
+      <a class="button primary" href="{% url 'new_check' project.pk %}"><svg><use href="#plus"/></svg>新建检查项</a>
+    {% elif section == 'channels' and perms.checks.add_channel %}
+      <a class="button primary" href="{% url 'new_channel' project.pk %}"><svg><use href="#plus"/></svg>新建渠道</a>
+    {% endif %}
+  </div>
+</div>

@@ -1,0 +1,13 @@
+{% extends "checks/base.html" %}
+{% block content %}
+<section class="panel form-panel">
+  <h1>{% if register %}创建账号{% else %}登录监控面板{% endif %}</h1>
+  <form method="post">
+    {% csrf_token %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    {% include "checks/fields.html" %}
+    <button class="primary wide">{% if register %}注册并登录{% else %}登录{% endif %}</button>
+  </form>
+  <p class="center">{% if register %}已有账号？ <a href="{% url 'login' %}">登录</a>{% else %}还没有账号？ <a href="{% url 'register' %}">注册</a>{% endif %}</p>
+</section>
+{% endblock %}

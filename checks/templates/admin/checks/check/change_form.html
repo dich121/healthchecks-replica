@@ -1,0 +1,14 @@
+{% extends "admin/change_form.html" %}
+
+{% block after_field_sets %}
+  {{ block.super }}
+  {% if ping_url %}
+    <fieldset class="module aligned">
+      <div class="form-row">
+        <label for="ping-url">心跳地址</label>
+        <input id="ping-url" type="text" value="{{ ping_url }}" readonly size="70">
+        <div class="help">每次访问都会记录一次成功心跳。首次上报后显示超时检查时间。</div>
+      </div>
+    </fieldset>
+  {% endif %}
+{% endblock %}

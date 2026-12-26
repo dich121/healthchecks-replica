@@ -1,0 +1,53 @@
+{% load static %}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{ title|default:"账户" }} · Healthchecks</title>
+  <link rel="stylesheet" href="{% static 'checks/ui.css' %}">
+  <script defer src="{% static 'checks/ui.js' %}"></script>
+</head>
+<body{% if not user.is_authenticated %} class="auth"{% endif %}>
+{% include "checks/icons.html" %}
+<header>
+  <div class="wrap topbar">
+    <a href="{% url 'home' %}" class="brand"><span><svg><use href="#pulse"/></svg></span>Healthchecks</a>
+    {% if project %}
+    <nav>
+      <a href="{% url 'overview' project.pk %}" {% if section == 'overview' %}aria-current="page"{% endif %}>监控概览</a>
+      <a href="{% url 'checks' project.pk %}" {% if section == 'checks' %}aria-current="page"{% endif %}>检查项</a>
+      <a href="{% url 'channels' project.pk %}" {% if section == 'channels' %}aria-current="page"{% endif %}>通知渠道</a>
+      <a href="{% url 'notifications' project.pk %}" {% if section == 'notifications' %}aria-current="page"{% endif %}>通知记录</a>
+    </nav>
+    {% endif %}
+    {% if user.is_authenticated %}
+    <div class="tools">
+      {% if project %}
+      <details>
+        <summary class="select"><svg><use href="#box"/></svg><span>{{ project.name }}</span><svg><use href="#down"/></svg></summary>
+        <div class="menu">
+          {% for item in projects %}<a href="{% url 'overview' item.pk %}">{{ item.name }}{% if item.owner and user.is_superuser and item.owner != user %} · {{ item.owner }}{% endif %}</a>{% endfor %}
+          <a class="accent" href="{% url 'new_project' %}">＋ 新建项目</a>
+        </div>
+      </details>
+      {% endif %}
+      <details>
+        <summary class="avatar" aria-label="账户菜单">{{ user.username|first|upper }}</summary>
+        <div class="menu">
+          <small>{{ user.username }}</small>
+          {% if user.is_staff %}<a href="{% url 'admin:index' %}">管理后台</a>{% endif %}
+          <form action="{% url 'logout' %}" method="post">{% csrf_token %}<button>退出登录</button></form>
+        </div>
+      </details>
+    </div>
+    {% endif %}
+  </div>
+</header>
+<main class="wrap">
+  {% for message in messages %}<div class="flash" role="status">{{ message }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+<div class="toast" role="status" hidden></div>
+</body>
+</html>

@@ -1,0 +1,15 @@
+<section class="panel chart">
+  <div class="row">
+    <h2>心跳趋势</h2>
+    <div class="tabs">
+      <a href="?range=24h" {% if not chart.daily %}aria-current="true"{% endif %}>24 小时</a>
+      <a href="?range=7d" {% if chart.daily %}aria-current="true"{% endif %}>7 天</a>
+    </div>
+  </div>
+  <p class="legend" data-live="legend">上报次数 <strong>{{ chart.total }}</strong></p>
+  {{ chart.points|json_script:"points" }}
+  <div class="plot">
+    <canvas aria-label="心跳上报次数" role="img"></canvas>
+    <output hidden></output>
+  </div>
+</section>

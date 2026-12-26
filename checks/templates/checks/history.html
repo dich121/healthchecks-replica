@@ -1,0 +1,22 @@
+{% extends "checks/base.html" %}
+{% block content %}
+{% include "checks/heading.html" %}
+<section class="panel">
+  <div class="row padded">
+    <div class="tabs">
+      <a href="?type=pings" {% if not changes %}aria-current="true"{% endif %}>心跳记录</a>
+      <a href="?type=changes" {% if changes %}aria-current="true"{% endif %}>状态变化</a>
+    </div>
+    <a href="{% url 'detail' project.pk check.pk %}">返回详情</a>
+  </div>
+  <div data-live="history">
+    {% for item in page %}
+      <div class="history-row">
+        {% if changes %}{{ item.get_kind_display }}{% else %}心跳上报成功{% endif %}
+        <time>{% if changes %}{{ item.occurred_at|date:"Y-m-d H:i:s" }}{% else %}{{ item.received_at|date:"Y-m-d H:i:s" }}{% endif %}</time>
+      </div>
+    {% empty %}<p class="empty">暂无记录</p>{% endfor %}
+  </div>
+  {% include "checks/pager.html" %}
+</section>
+{% endblock %}

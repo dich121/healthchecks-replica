@@ -1,0 +1,15 @@
+<section class="panel activity">
+  <div class="row">
+    <h2>{% if check %}心跳与状态时间线{% else %}最近动态{% endif %}</h2>
+    {% if check %}<a class="more" href="{% url 'history' project.pk check.pk %}">查看全部 <svg><use href="#right"/></svg></a>{% endif %}
+  </div>
+  <div class="timeline" data-live="timeline">
+  {% for event in events %}
+    <a class="event {{ event.kind }}" href="{% if check %}{% url 'history' project.pk check.pk %}{% if event.kind != 'ping' %}?type=changes{% endif %}{% else %}{% url 'detail' project.pk event.check.pk %}{% endif %}">
+      <i><svg><use href="{% if event.kind == 'ping' %}#pulse{% elif event.kind == 'timeout' %}#error{% elif event.kind == 'pause' %}#time{% else %}#ok{% endif %}"/></svg></i>
+      <span><strong>{{ event.check }}</strong> {{ event.label }}</span>
+      <time title="{{ event.time|date:'Y-m-d H:i:s' }}">{{ event.time|date:"m-d H:i:s" }}</time>
+    </a>
+  {% empty %}<p class="empty">还没有心跳或状态变化</p>{% endfor %}
+  </div>
+</section>
