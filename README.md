@@ -16,6 +16,18 @@
 - **通知可靠性**：失败重试 + 退避、手动重排失败通知、每渠道顺序约束、状态机持久化。
 - **Webhook 签名**：可选的 HMAC-SHA256 签名，防止接收端处理伪造请求。
 - **运维入口**：`/healthz/` 反映 worker 是否存活；Django admin 可查看检查项、心跳、状态变化和通知。
+- **Agent 工具调用层**：`healthagent/` 提供 6 个项目级工具、MCP stdio server、OpenAI-compatible function-calling loop；默认只读。详见 [AGENT.md](AGENT.md)。
+
+## Agent 工具调用层（新增）
+
+在现有数据模型上增加了一个面向 LLM 的工具层，而不是重做一套存储：
+
+- `healthagent/tools.py`：`list_checks`、`get_check`、`create_check`、`ping_check`、`pause_check`、`resume_check`，带 JSON Schema 校验、项目隔离与默认只读；
+- `healthagent/loop.py`：OpenAI-compatible `tools` / `tool_calls` 多步循环，非法参数回喂给模型，max steps 防护；
+- `healthagent/mcp_server.py`：stdin/stdout JSON-RPC 2.0 的 MCP server（`initialize` / `tools/list` / `tools/call` / `ping`）；
+- `healthagent/cli.py`：`python -m healthagent.cli projects`、`tools --project-id 1`、`run --project-id 1 "..."`。
+
+用法、MCP 配置和安全边界见 [AGENT.md](AGENT.md)。
 
 ## 架构
 
@@ -101,7 +113,7 @@ python manage.py sendalerts      # 终端 2：扫描与发送通知
 python manage.py test
 ```
 
-当前 37 个测试全部使用 Django `TestCase`，不依赖外部网络或数据库服务。覆盖：
+当前 **59** 个测试（原有 37 个 + 新增 22 个 Agent 测试），使用 Django `TestCase` / `SimpleTestCase` 与 mock，不依赖外部网络或数据库服务。覆盖：
 
 - 超时边界：截止前 1 秒 / 恰好到期、重复扫描幂等、旧扫描与并发心跳的竞态；
 - 固定周期与 Cron 的时区、非法表达式、日期边界；
@@ -109,7 +121,8 @@ python manage.py test
 - 通知去重、渠道独立、投递顺序、渠道变更取消、in-flight 超时；
 - **重试**：5xx 等待后成功、4xx 不重试、重试上限、退避间隔、超时异常、未知异常不泄漏详情；
 - **签名**：HMAC 覆盖原始请求体、渠道签名密钥传递、仅 Webhook 允许配置签名密钥；
-- 管理后台手动重排失败通知。
+- 管理后台手动重排失败通知；
+- **Agent 工具层**：6 个工具的读写与项目隔离、只读模式、JSON Schema 校验、tool-calling 多步循环、非法 JSON 回喂、最大步数、MCP initialize / tools/call 与 NDJSON stdio。
 
 ## 目录
 
@@ -117,6 +130,8 @@ python manage.py test
 checks/                 Django 应用：模型、视图、dashboard、通知与测试
   management/commands/   sendalerts（扫描 / 投递）、import_sqlite（SQLite → MySQL）
 monitor/                Django 项目设置与 URL 入口
+healthagent/            Agent 工具层：tools / loop / MCP server / CLI / tests
+AGENT.md                Agent 层的使用、MCP 配置与安全边界
 DEPLOY.md               本机启动、MySQL 迁移、Docker Compose 部署
 ```
 
